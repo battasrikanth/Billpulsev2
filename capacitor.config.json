@@ -1,0 +1,11 @@
+{
+  "appId": "com.billpulse.tactile",
+  "appName": "BillPulse",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#6366F1"
+    }
+  }
+}
