@@ -44,7 +44,7 @@ export default function PayBillModal({ bill, isOpen, onClose, onMarkPaid }) {
                   type="button"
                   whileTap={{ scale: 0.94 }}
                   transition={{ type: 'spring', stiffness: 450, damping: 22 }}
-                  onClick={() => openPaymentAppShortcut(app)}
+                  onClick={() => openPaymentAppShortcut(app, bill.category)}
                   className="tactile-btn-soft rounded-2xl p-4 flex flex-col items-center justify-center gap-2.5 hover:ring-2 hover:ring-indigo-400/50 transition-all"
                 >
                   <div
