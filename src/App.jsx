@@ -23,6 +23,10 @@ import {
   scheduleSnoozeNotification,
   syncWidgetData
 } from './utils/notifications';
+import { Capacitor } from '@capacitor/core';
+import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+
 
 const STORAGE_BILLS = 'billpulse_v2_bills';
 const STORAGE_HISTORY = 'billpulse_v2_history';
@@ -195,19 +199,46 @@ export default function App() {
     setScreen('home');
   };
 
-  const handleExportBackup = () => {
-    const blob = new Blob(
-      [JSON.stringify({ bills, history, reminderSettings, exportedAt: new Date().toISOString() }, null, 2)],
-      { type: 'application/json' }
+    const handleExportBackup = async () => {
+    const fileName = `billpulse-backup-${getTodayStr()}.json`;
+    const jsonString = JSON.stringify(
+      { bills, history, reminderSettings, exportedAt: new Date().toISOString() },
+      null,
+      2
     );
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `billpulse-backup-${getTodayStr()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
 
+    if (Capacitor.isNativePlatform()) {
+      try {
+        await Filesystem.writeFile({
+          path: fileName,
+          data: jsonString,
+          directory: Directory.Cache,
+          encoding: Encoding.UTF8
+        });
+        const { uri } = await Filesystem.getUri({
+          path: fileName,
+          directory: Directory.Cache
+        });
+        await Share.share({
+          title: 'BillPulse Backup',
+          text: 'Your BillPulse recurring bills backup file',
+          url: uri,
+          dialogTitle: 'Save or Share BillPulse Backup'
+        });
+      } catch (err) {
+        alert('Backup export failed: ' + (err?.message || 'Please try again'));
+      }
+    } else {
+      const blob = new Blob([jsonString], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  };
+  
   const handleImportBackup = (data) => {
     if (Array.isArray(data.bills)) setBills(data.bills);
     if (Array.isArray(data.history)) setHistory(data.history);
