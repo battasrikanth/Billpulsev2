@@ -1,9 +1,12 @@
+import { Capacitor } from '@capacitor/core';
+import { AppLauncher } from '@capacitor/app-launcher';
+
 export const PAYMENT_APPS = [
   {
     id: 'phonepe',
     name: 'PhonePe',
     pkg: 'com.phonepe.app',
-    scheme: 'phonepe://',
+    rechargeUrl: 'phonepe://recharge',
     color: '#5f259f',
     badgeText: 'पे',
     playStoreUrl: 'https://play.google.com/store/apps/details?id=com.phonepe.app'
@@ -12,7 +15,7 @@ export const PAYMENT_APPS = [
     id: 'gpay',
     name: 'Google Pay',
     pkg: 'com.google.android.apps.nbu.paisa.user',
-    scheme: 'tez://',
+    rechargeUrl: 'https://pay.google.com/intl/en_in/about/',
     color: '#2563eb',
     badgeText: 'GPay',
     playStoreUrl: 'https://play.google.com/store/apps/details?id=com.google.android.apps.nbu.paisa.user'
@@ -21,7 +24,7 @@ export const PAYMENT_APPS = [
     id: 'amazonpay',
     name: 'Amazon Pay',
     pkg: 'in.amazon.mShop.android.shopping',
-    scheme: 'com.amazon.mobile.shopping://',
+    rechargeUrl: 'https://www.amazon.in/hfc/mobileRecharge',
     color: '#f59e0b',
     badgeText: 'aPay',
     playStoreUrl: 'https://play.google.com/store/apps/details?id=in.amazon.mShop.android.shopping'
@@ -30,26 +33,44 @@ export const PAYMENT_APPS = [
     id: 'paytm',
     name: 'Paytm',
     pkg: 'net.one97.paytm',
-    scheme: 'paytmmp://',
+    rechargeUrl: 'paytmmp://mobile_prepaid',
     color: '#0284c7',
     badgeText: 'Paytm',
     playStoreUrl: 'https://play.google.com/store/apps/details?id=net.one97.paytm'
   }
 ];
 
-/**
- * Normal lightweight app shortcut link:
- * Uses standard Android intent:// URL with S.browser_fallback_url to Play Store.
- * If the app is installed on Android, it launches the app directly;
- * if not installed, it redirects to Google Play Store.
- */
-export function openPaymentAppShortcut(app) {
-  const isAndroid = /Android/i.test(navigator.userAgent);
-  if (isAndroid) {
-    const fallback = encodeURIComponent(app.playStoreUrl);
-    const intentUrl = `intent://#Intent;package=${app.pkg};S.browser_fallback_url=${fallback};end`;
-    window.location.href = intentUrl;
-  } else {
+export async function openPaymentAppShortcut(app, category = '') {
+  const isMobileRecharge =
+    category.toLowerCase().includes('mobile') ||
+    category.toLowerCase().includes('recharge');
+
+  if (!Capacitor.isNativePlatform()) {
     window.open(app.playStoreUrl, '_blank', 'noopener,noreferrer');
+    return;
+  }
+
+  try {
+    const { value: isInstalled } = await AppLauncher.canOpenUrl({ url: app.pkg });
+
+    if (!isInstalled) {
+      await AppLauncher.openUrl({ url: app.playStoreUrl });
+      return;
+    }
+
+    // If Mobile Recharge, try the recharge deep link first
+    if (isMobileRecharge && app.rechargeUrl) {
+      try {
+        const res = await AppLauncher.openUrl({ url: app.rechargeUrl });
+        if (res && res.completed) return;
+      } catch {
+        // Fallback to opening the app normally
+      }
+    }
+
+    // Open the installed app directly
+    await AppLauncher.openUrl({ url: app.pkg });
+  } catch {
+    await AppLauncher.openUrl({ url: app.playStoreUrl });
   }
 }
